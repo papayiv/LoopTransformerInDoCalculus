@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scmformer"
+version = "0.1.0"
+description = "Lab 4: forecasting the structure of a causal model from data with a loop transformer"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "pandas>=2.0",
+  "matplotlib>=3.8",
+  "networkx>=3.1",
+  # code of labs 1–3, installed from the neighbouring folders (see README):
+  # rlcfreq  (rlc_project/RLC.lab), euler_lab (euler-quadrants-lab)
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.2"]
+test = ["pytest>=7"]
+notebook = ["jupyter", "ipykernel"]
+
+[tool.setuptools]
+packages = ["scmformer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::RuntimeWarning"]

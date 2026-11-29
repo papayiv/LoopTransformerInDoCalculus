@@ -1,0 +1,176 @@
+% Презентация ЛР 4 (задача 8: трансформеры). Сборка: xelatex lab4_presentation.tex
+% Рисунки — figures/, таблица — results/slides_table.tex; их делает notebooks/lab4_loop_transformer.ipynb.
+% Пока ноутбук не запущен, на месте рисунков стоят рамки-заглушки.
+\documentclass[11pt,aspectratio=43]{beamer}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setsansfont{DejaVu Sans}[Scale=0.88]
+  \setmainfont{DejaVu Serif}[Scale=0.88]
+  \setmonofont{DejaVu Sans Mono}[Scale=0.8]
+  \usepackage{polyglossia}
+  \setmainlanguage{russian}
+  \newfontfamily\cyrillicfontsf{DejaVu Sans}[Scale=0.88]
+\else
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[russian]{babel}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+
+% ---------- оформление как в презентации ЛР 2 ----------
+\definecolor{mred}{RGB}{200,16,46}
+\definecolor{mgray}{RGB}{236,236,236}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=mred,bg=mgray}
+\setbeamercolor{title}{fg=mred,bg=mgray}
+\setbeamercolor{structure}{fg=mred!80!black}
+\setbeamercolor{block title}{fg=black}
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3ex,dp=1.4ex,leftskip=0.6em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{0.8ex}}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamersize{text margin left=1.2em,text margin right=1.2em}
+\newcommand{\head}[1]{\textbf{#1}\par}
+\newcommand{\src}[1]{{\scriptsize\color{black!60}#1}}
+% рисунок или заглушка, если ноутбук ещё не запускался
+\newcommand{\fig}[2]{\IfFileExists{../figures/#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox[c][0.3\textheight][c]{#2}{\centering\scriptsize\color{black!50}\texttt{\detokenize{#1}}\par(запустите ноутбук)}}}}
+
+\title{Прогноз структуры причинно-следственной модели\\ петлевым трансформером}
+\subtitle{Лабораторная работа 4}
+\author{(ФИО)}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \vspace*{-0.4em}
+  \begin{beamercolorbox}[wd=\textwidth,sep=0.9em,center]{title}
+    {\large\inserttitle}\par\vspace{0.4em}
+    {\color{black}\normalsize\insertsubtitle}
+  \end{beamercolorbox}
+  \vfill
+  \centering\insertauthor\par\vspace{0.3em}\insertdate
+  \vfill
+  \src{RLC-цепь (ЛР 1–3, \texttt{rlcfreq}) $\cdot$ уравнения Эйлера (\texttt{euler\_lab}) $\cdot$ случайные SCM}
+\end{frame}
+
+\begin{frame}{Задача: прямая, а не обратная}
+  \head{ЛР 3 (обратная задача)} перебор графов, оценка каждого по данным: 8 шагов ЦЛП, $\approx 160$ с на выборку.
+  \vspace{0.6em}
+  \head{ЛР 4 (прямая задача)} нейросеть обучается один раз на коллекции $\{(x_i, Z_i)\}$ и затем
+  \[
+    f_{ai}:\ x_B \mapsto \Gamma_1,\dots,\Gamma_K,\qquad \mathrm{ILP}(\Gamma_k, P_X)\to Z_k \to f_G(\hat w, x).
+  \]
+  \begin{itemize}
+    \item $x_B$ — столбцы $X_1..X_n$ в режиме наблюдения и под $do(X_j)$ для части $j$;
+    \item $\Gamma_{ij}$ — вероятность ребра $X_j\to X_i$;
+    \item $Z_1,\dots,Z_K$ — \textbf{последовательность графов} прогноза;
+    \item параметры $\hat w$ настраиваются на каждом $Z_k$ и сохраняются, если уравнение не изменилось.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Коллекция}
+  \small
+  \begin{tabular}{@{}lccl@{}}
+    \toprule
+    семейство & столбцы & рёбра & механизмы \\
+    \midrule
+    RLC (ЛР 3) & 8 & 7 & $v_R=Ri$, $v_C=q/C$, $\dot\imath=v_L/L$ \\
+    Эйлер & 10 & 15 & $u=m_x/\rho$, $K=\rho|u|^2/2$, $p=(\gamma{-}1)(E{-}K)$ \\
+    случайные & 4–12 & ${\le}3$ род. & линейные, $\tanh$, $x^2$, $\sin$, $x_ax_b$ \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \head{Аугментация}
+  \begin{itemize}
+    \item случайные $R,L,C$, $\gamma$, шум, размер интервенции $\delta$, начальные данные задачи Римана;
+    \item подмножество интервенций и строк; перестановка столбцов;
+    \item удаление столбца $\Rightarrow$ цель — \textbf{латентная проекция} (родители $h$ $\to$ потомки $h$); остаётся DAG.
+  \end{itemize}
+  \head{Признаки пары} корреляции (в т.ч. в $\log|x|$), \textbf{критерий ЛР 2} $J_{ij}$ и правило $J\ge2$, эффект $\Delta\bar X_i/\Delta\bar X_j$.
+\end{frame}
+
+\begin{frame}{Петлевой трансформер}
+  \small
+  Токены — столбцы; один блок с общими весами применяется $K$ раз.
+  \[
+  \begin{aligned}
+    h_k &= \mathrm{Block}\big(h_{k-1}+h_0;\ \text{смещение } W_b e_{ij},\ \text{маска } A_{k-1}\big),\\
+    \Gamma_k &= \sigma\big(\mathrm{MLP}(h_i, h_j, h_i\odot h_j, e_{ij})\big),\\
+    A_k &= A_{k-1}\wedge\big[\max(\Gamma_k,\Gamma_k^\top)\ge\tau\big]\quad\text{— слабые рёбра уходят из маски.}
+  \end{aligned}
+  \]
+  \begin{itemize}
+    \item $A_0$ — полный граф, маски вложены: от полного графа к итоговому;
+    \item эквивариантность к перестановке столбцов (нет позиционного кодирования);
+    \item $\mathrm{ILP}(\Gamma)$ с ценой $\sum_{j\in S}(-\mathrm{logit}\,\Gamma_{ij}+\lambda)$ — самый вероятный DAG (ЦЛП ЛР 3).
+  \end{itemize}
+  \src{Dehghani et al. 2019; Giannou et al. 2023; Lorch et al. 2022; Ke et al. 2023}
+\end{frame}
+
+\begin{frame}{Целевая функция}
+  \[
+    L=\sum_{k}w_k\Big[\mathrm{BCE}(\Gamma_k,Z)+\lambda_s\,\overline{\Gamma_k}+\lambda_u\,\overline{(\Gamma^a_k-\Gamma^b_k)^2}\Big]
+      +\lambda_d\big(\operatorname{tr}e^{\Gamma_K\circ\Gamma_K}-n\big)
+  \]
+  \begin{itemize}
+    \item \textbf{точность} — BCE с весом редкого класса;
+    \item \textbf{сложность} — ожидаемое число рёбер;
+    \item \textbf{устойчивость к интервенциям} — две выборки одной модели с разными $do(\cdot)$ дают один граф;
+    \item ацикличность — NOTEARS; точный DAG даёт ЦЛП.
+  \end{itemize}
+  \vspace{0.4em}
+  \centering\fig{training.png}{0.95\textwidth}
+\end{frame}
+
+\begin{frame}{Качество на отложенных моделях}
+  \centering
+  \IfFileExists{../results/slides_table.tex}{\scriptsize\input{../results/slides_table.tex}}{\src{таблица появится после запуска ноутбука}}\par
+  \vspace{0.5em}
+  \fig{quality_vs_interventions.png}{0.82\textwidth}\par
+  \src{без интервенций направление рёбер не определено (класс эквивалентности); критерий ЛР 2 ориентирует рёбра}
+\end{frame}
+
+\begin{frame}{Последовательность графов: ANU 3 без интервенций}
+  \centering\fig{sequence_anu3_no_do.png}{\textwidth}\par
+  \src{верх — маска внимания петли (45 $\to$ 20 пар); низ — $Z_k=\mathrm{ILP}(\Gamma_k)$: SHD 8 $\to$ 1 $\to$ 0 $\to$ 0}
+\end{frame}
+
+\begin{frame}{The Well (Clawpack, вне обучения)}
+  \small Со всеми интервенциями — точно с первой петли (SHD 0); без интервенций:\par
+  \centering\fig{sequence_the_well_no_do.png}{\textwidth}
+\end{frame}
+
+\begin{frame}{Модель на спрогнозированном графе}
+  \small $R=9.99$ Ом, $L=1.0005$ мГн, $C=1.0009$ мкФ; $\gamma=1.399$ (ANU 3), $1.397$ (The Well)\par
+  \centering\fig{approx_rlc_lab3.png}{0.9\textwidth}\par\vspace{0.3em}
+  \fig{approx_the_well.png}{0.9\textwidth}\par
+  \src{уравнения — разреженная регрессия по библиотеке $\{x_j, x_jx_k, x_jx_kx_l, x_j/x_k\}$; из них $R,L,C$ и $\gamma$}
+\end{frame}
+
+\begin{frame}{Выводы}
+  \begin{itemize}
+    \item Прямая задача решена: F1 0.83 / SHD 2.3 на отложенных моделях (без внимания: 0.62 / 7.0); прогноз — доли секунды вместо $\approx160$ с ЛР 3.
+    \item Петли с общими весами и сужающаяся маска дают последовательность графов; F1 0.81 $\to$ 0.84.
+    \item Критерий ЛР 2 как признак пары и интервенции в данных нужны для ориентации рёбер.
+    \item На спрогнозированном графе восстанавливаются физические параметры; параметры неизменных уравнений сохраняются между шагами.
+    \item Проверка под $do(u)$ отличает причинную форму $(E+p)u$ от наблюдательного совпадения $1.3\,Eu$.
+    \item Ограничения: синтетическая коллекция, $n\le 12$, ЦЛП растёт как $2^n$, лёгкое переобучение после 30 эпох.
+  \end{itemize}
+  \vfill
+  \src{Код: пакет \texttt{scmformer}; ЛР 1–3 — библиотеки \texttt{rlcfreq}, \texttt{euler\_lab}. Числа — \texttt{results/summary.json}.}
+\end{frame}
+
+\end{document}
