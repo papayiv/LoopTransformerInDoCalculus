@@ -37,11 +37,17 @@ class OneStep:
         return self.predict(b["node"], b["pair"], b["mask"])
 
 
-def case_batch(case: Case) -> Dict[str, np.ndarray]:
-    """Batch dict of one case (batch size 1)."""
-    node, pair, Z, mask = encode_case(case)
-    cells, regime = raw_cells(case)
-    return dict(node=node[None], pair=pair[None], mask=mask[None], cells=cells[None], regime=regime[None])
+def case_batch(case: Case, raw: Optional[bool] = None) -> Dict[str, np.ndarray]:
+    """Batch dict of one case (batch size 1).  Cases wider than ``N_MAX`` are padded to their own width;
+    the raw cells (v2 Perceiver only) are kept for ``N ≤ N_MAX`` unless ``raw`` says otherwise."""
+    from .collection import N_MAX
+    n_max = max(N_MAX, len(case.variables))
+    node, pair, Z, mask = encode_case(case, n_max)
+    b = dict(node=node[None], pair=pair[None], mask=mask[None])
+    if raw if raw is not None else n_max == N_MAX:
+        cells, regime = raw_cells(case, n_max)
+        b.update(cells=cells[None], regime=regime[None])
+    return b
 
 
 def _predict(predictor, b, **kw):
@@ -111,7 +117,7 @@ def evaluate(predictor, col, ilp: bool = True, lam: float = 0.0, batch: int = 25
     ``loops`` – 1-based loop numbers to evaluate (``-1`` – the last one); all by default.
     Columns: ``sample, family, loop, frac_do, n_vars, shd, precision, recall, f1, skeleton_f1``.
     """
-    from .collection import FAMILIES
+    from .collection import ALL_FAMILIES as FAMILIES
     from .features import NODE_FEATURES
 
     i_do = NODE_FEATURES.index("frac_do")

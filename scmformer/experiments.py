@@ -25,11 +25,11 @@ import numpy as np
 import pandas as pd
 
 from . import graphs
-from .collection import BASE_FAMILIES, FAMILIES, Collection
+from .collection import BASE_FAMILIES, FAMILIES, ALL_FAMILIES, Collection
 from .pipeline import col_batch
 from .team_sources import TEAM_FAMILIES
 
-__all__ = ["load_pools", "subsample_groups", "fit", "score", "score_table", "H3_GRID"]
+__all__ = ["obs_only_cases", "pc_baseline", "load_pools", "subsample_groups", "fit", "score", "score_table", "H3_GRID"]
 
 H3_GRID = [(L, K) for L in (16, 64, 256) for K in (1, 4)]
 
@@ -86,7 +86,7 @@ def score(model, col: Collection, ilp: bool = False, batch: int = 128, draws: in
             for loop in range(G.shape[0]):
                 g = G[loop, b, :n, :n]
                 est = graphs.ilp_graph(g, names)[0].edges() if ilp else graphs.threshold_graph(g, names)
-                fam = FAMILIES[col.family[k]] if col.family[k] >= 0 else "other"
+                fam = ALL_FAMILIES[col.family[k]] if col.family[k] >= 0 else "other"
                 rows.append(dict(sample=int(k), family=fam, loop=loop + 1, n_vars=n,
                                  frac_do=n_do / n if n_do >= 0 else np.nan, **graphs.metrics(est, truth)))
     return pd.DataFrame(rows)
@@ -96,3 +96,47 @@ def score_table(df: pd.DataFrame, by: Sequence[str] = ("family",), last: bool = 
     """Mean F1 / SHD per group at the last loop (micro-F1 over edges is close; we report the mean)."""
     d = df[df.loop == df.loop.max()] if last else df
     return d.groupby(list(by))[["f1", "shd", "precision", "recall"]].mean()
+
+
+def obs_only_cases(n_per_family: int = 30, seed: int = 77) -> Dict[str, list]:
+    """Fresh models of every family (incl. ``random_big``), one view each with **no interventions**:
+    a random drop of ≤ 2 columns, a permutation, only the observational regime – the situation of a
+    real observational data set such as CarDekho."""
+    from . import augment
+    from .collection import GENERATORS
+    rng = np.random.default_rng(seed)
+    out = {}
+    for f in ALL_FAMILIES:
+        cases = []
+        for _ in range(n_per_family):
+            case = GENERATORS[f](rng)
+            k = len(case.variables)
+            n_drop = int(rng.integers(0, min(2, k - 4) + 1)) if k > 4 else 0
+            c = augment.drop_columns(case, [str(v) for v in rng.choice(case.variables, n_drop, replace=False)]
+                                     if n_drop else [])
+            cases.append(augment.view(augment.permute(c, rng), [], None, rng))
+        out[f] = cases
+    return out
+
+
+def pc_baseline(df: pd.DataFrame, alpha: float = 0.01, seed: int = 0):
+    """PC algorithm (causal-learn, Fisher-z test) on observational data – a classical reference.
+
+    Returns ``(directed, undirected)`` edge sets; for scoring directed F1 the undirected edges of the
+    CPDAG are oriented at random (``seed``) – PC cannot orient them without interventions.
+    """
+    from causallearn.search.ConstraintBased.PC import pc
+    X = df.to_numpy(float)
+    X = (X - X.mean(0)) / np.where(X.std(0) > 0, X.std(0), 1.0)
+    G = pc(X, alpha=alpha, indep_test="fisherz", show_progress=False, stable=True).G.graph
+    v = list(df.columns)
+    directed, undirected = set(), set()
+    for i in range(len(v)):
+        for j in range(len(v)):
+            if G[i, j] == -1 and G[j, i] == 1:          # i → j
+                directed.add((v[i], v[j]))
+            elif G[i, j] == -1 and G[j, i] == -1 and i < j:
+                undirected.add((v[i], v[j]))
+    rng = np.random.default_rng(seed)
+    oriented = set(directed) | {(a, b) if rng.random() < 0.5 else (b, a) for a, b in undirected}
+    return oriented, undirected

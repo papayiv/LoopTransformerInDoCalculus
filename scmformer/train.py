@@ -29,8 +29,9 @@ import torch.nn.functional as Fn
 from .collection import Collection
 from .model import LoopConfig, LoopTransformer
 from .perceiver import PerceiverConfig, PerceiverSCM
+from .feature_perceiver import FeatPerceiverConfig, FeaturePerceiver
 
-__all__ = ["TrainConfig", "loss_terms", "train", "save", "load", "batches", "make_model", "tensors"]
+__all__ = ["TrainConfig", "loss_terms", "train", "save", "load", "batches", "multi_batches", "make_model", "tensors"]
 
 
 @dataclass
@@ -60,7 +61,9 @@ def tensors(col: Collection, idx: np.ndarray) -> Dict[str, torch.Tensor]:
 def make_model(cfg):
     """Model from its config (``LoopConfig`` or ``PerceiverConfig`` or a dict with ``kind``)."""
     if isinstance(cfg, dict):
-        cfg = (PerceiverConfig if cfg.get("kind") == "perceiver" else LoopConfig)(**cfg)
+        cfg = {"perceiver": PerceiverConfig, "feat_perceiver": FeatPerceiverConfig}.get(cfg.get("kind"), LoopConfig)(**cfg)
+    if isinstance(cfg, FeatPerceiverConfig):
+        return FeaturePerceiver(cfg)
     return PerceiverSCM(cfg) if isinstance(cfg, PerceiverConfig) else LoopTransformer(cfg)
 
 
@@ -74,6 +77,17 @@ def batches(col: Collection, batch_models: int, rng: np.random.Generator, shuffl
         by_group.setdefault(int(g), []).append(k)
     for s in range(0, len(groups), batch_models):
         yield np.concatenate([np.asarray(by_group[int(g)]) for g in groups[s:s + batch_models]])
+
+
+def multi_batches(cols, batch_models: int, rng: np.random.Generator, shuffle: bool = True):
+    """Batches over several collections of different widths (12 and 20 columns): every batch comes
+    from one collection, so nothing is padded beyond its own width; the order of batches is mixed."""
+    if not isinstance(cols, (list, tuple)):
+        cols = [cols]
+    jobs = [(c, idx) for c in cols for idx in batches(c, batch_models, rng, shuffle)]
+    order = rng.permutation(len(jobs)) if shuffle else np.arange(len(jobs))
+    for k in order:
+        yield jobs[k]
 
 
 def _acyclicity(G: torch.Tensor) -> torch.Tensor:
@@ -118,11 +132,11 @@ def evaluate(model, col: Collection, cfg: TrainConfig) -> Dict[str, float]:
     fp = np.zeros(model.cfg.loops)
     fn = np.zeros(model.cfg.loops)
     nb = 0
-    for idx in batches(col, 128, np.random.default_rng(0), shuffle=False):
-        b = tensors(col, idx)
+    for c, idx in multi_batches(col, 64, np.random.default_rng(0), shuffle=False):
+        b = tensors(c, idx)
         Z = b["Z"]
         logits, _ = model.run(b)
-        terms = loss_terms(logits, Z, b["mask"], torch.as_tensor(col.group[idx]), cfg)
+        terms = loss_terms(logits, Z, b["mask"], torch.as_tensor(c.group[idx]), cfg)
         for k, v in terms.items():
             sums[k] = sums.get(k, 0.0) + float(v.detach())
         nb += 1
@@ -140,16 +154,21 @@ def evaluate(model, col: Collection, cfg: TrainConfig) -> Dict[str, float]:
 
 def train(train_col: Collection, val_col: Optional[Collection] = None,
           model_cfg=LoopConfig(), cfg: TrainConfig = TrainConfig(),
-          verbose: bool = True):
-    """Returns ``(model, history)``; ``history`` – list of per-epoch dicts."""
+          verbose: bool = True, init=None):
+    """Returns ``(model, history)``; ``history`` – list of per-epoch dicts.
+
+    ``train_col`` – a collection or a list of collections (different widths are batched separately);
+    ``init`` – an already built model (e.g. with frozen weights loaded) instead of ``make_model(model_cfg)``."""
     torch.manual_seed(cfg.seed)
     if cfg.threads:
         torch.set_num_threads(cfg.threads)
     rng = np.random.default_rng(cfg.seed)
-    model_cfg = replace(model_cfg, node_dim=train_col.node.shape[-1], pair_dim=train_col.pair.shape[-1])
-    model = make_model(model_cfg)
-    opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
-    n_batches = int(np.ceil(len(np.unique(train_col.group)) / cfg.batch_models))
+    first = train_col[0] if isinstance(train_col, (list, tuple)) else train_col
+    model_cfg = replace(model_cfg, node_dim=first.node.shape[-1], pair_dim=first.pair.shape[-1])
+    model = make_model(model_cfg) if init is None else init
+    params = [p for p in model.parameters() if p.requires_grad]          # frozen weights stay as loaded
+    opt = torch.optim.AdamW(params, lr=cfg.lr, weight_decay=cfg.weight_decay)
+    n_batches = sum(1 for _ in multi_batches(train_col, cfg.batch_models, np.random.default_rng(0), False))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, total_steps=cfg.epochs * n_batches)
     history = []
     t0 = time.time()
@@ -157,13 +176,13 @@ def train(train_col: Collection, val_col: Optional[Collection] = None,
         model.train()
         sums: Dict[str, float] = {}
         nb = 0
-        for idx in batches(train_col, cfg.batch_models, rng):
-            b = tensors(train_col, idx)
+        for c, idx in multi_batches(train_col, cfg.batch_models, rng):
+            b = tensors(c, idx)
             logits, _ = model.run(b)
-            terms = loss_terms(logits, b["Z"], b["mask"], torch.as_tensor(train_col.group[idx]), cfg)
+            terms = loss_terms(logits, b["Z"], b["mask"], torch.as_tensor(c.group[idx]), cfg)
             opt.zero_grad()
             terms["total"].backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             sched.step()
             for k, v in terms.items():

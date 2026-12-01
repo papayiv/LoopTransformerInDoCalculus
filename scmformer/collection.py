@@ -27,7 +27,7 @@ from .sources import Case
 from .team_sources import TEAM_FAMILIES, TEAM_GENERATORS, cylinder_wake_case
 from rlcfreq.structure import OBS, regime_name
 
-__all__ = ["N_MAX", "R_OBS", "R_DO", "T_MAX", "BASE_FAMILIES", "FAMILIES", "DEFAULT_MIX", "EXTENDED_MIX",
+__all__ = ["N_MAX", "R_OBS", "R_DO", "T_MAX", "BASE_FAMILIES", "FAMILIES", "EXTRA_FAMILIES", "ALL_FAMILIES", "DEFAULT_MIX", "EXTENDED_MIX",
            "Collection", "encode_case", "raw_cells", "build", "special_cases"]
 
 N_MAX = 12
@@ -35,6 +35,8 @@ R_OBS, R_DO = 64, 24
 T_MAX = R_OBS + N_MAX * R_DO
 BASE_FAMILIES = ("rlc", "euler", "random")
 FAMILIES = BASE_FAMILIES + TEAM_FAMILIES
+EXTRA_FAMILIES = ("random_big",)             # v3: random SCMs with 13–20 columns (stored with N = 20)
+ALL_FAMILIES = FAMILIES + EXTRA_FAMILIES
 DEFAULT_MIX = {"rlc": 0.3, "euler": 0.3, "random": 0.4}           # the collection of the first version
 EXTENDED_MIX = {"rlc": 0.12, "euler": 0.12, "random": 0.16, **{f: 0.6 / len(TEAM_FAMILIES) for f in TEAM_FAMILIES}}
 
@@ -64,7 +66,7 @@ class Collection:
 
     def where(self, families) -> "Collection":
         """Samples of the given families (names)."""
-        fam = [FAMILIES.index(f) for f in families]
+        fam = [ALL_FAMILIES.index(f) for f in families]
         return self.subset(np.flatnonzero(np.isin(self.family, fam)))
 
     @staticmethod
@@ -78,6 +80,20 @@ class Collection:
         return Collection(cat("node"), cat("pair"), cat("Z"), cat("mask"), np.concatenate(groups), cat("family"),
                           sum((c.variables for c in cols), []), sum((c.names for c in cols), []),
                           cat("cells") if raw else None, cat("regime") if raw else None)
+
+    def pad(self, n: int) -> "Collection":
+        """The same samples padded to ``n`` columns (raw cells are dropped)."""
+        S, N = self.mask.shape
+        if n == N:
+            return self
+        if n < N:
+            raise ValueError(f"cannot pad {N} columns down to {n}")
+        node = np.zeros((S, n, self.node.shape[-1]), np.float32)
+        pair = np.zeros((S, n, n, self.pair.shape[-1]), np.float32)
+        Z = np.zeros((S, n, n), np.float32)
+        mask = np.zeros((S, n), bool)
+        node[:, :N], pair[:, :N, :N], Z[:, :N, :N], mask[:, :N] = self.node, self.pair, self.Z, self.mask
+        return Collection(node, pair, Z, mask, self.group, self.family, self.variables, self.names)
 
     def save(self, path) -> None:
         path = Path(path)
@@ -98,7 +114,7 @@ class Collection:
 
     def summary(self) -> Dict[str, Dict[str, float]]:
         out = {}
-        for k, f in enumerate(FAMILIES):
+        for k, f in enumerate(ALL_FAMILIES):
             sel = self.family == k
             if sel.any():
                 nv = self.mask[sel].sum(1)
@@ -155,6 +171,7 @@ GENERATORS: Dict[str, Callable] = {
     "euler": lambda rng: sources.euler_case(rng, anu=int(rng.choice([3, 6, 12])) if rng.random() < 0.3 else None),
     "random": lambda rng: sources.random_case(rng),
     **TEAM_GENERATORS,
+    "random_big": lambda rng: sources.random_case(rng, n_vars=int(rng.integers(13, 21))),
 }
 
 
@@ -182,7 +199,7 @@ def build(n_models: int, seed: int = 0, mix: Optional[Mapping[str, float]] = Non
             for k, a in zip(("node", "pair", "Z", "mask"), (node, pair, Z, mask)):
                 rows[k].append(a)
             rows["group"].append(g)
-            rows["family"].append(FAMILIES.index(fam) if fam in FAMILIES else -1)
+            rows["family"].append(ALL_FAMILIES.index(fam) if fam in ALL_FAMILIES else -1)
             variables.append(list(v.variables))
             names.append(v.name)
         if verbose and (g + 1) % 200 == 0:

@@ -1,0 +1,390 @@
+{
+ "families": {
+  "loop_all": {
+   "rlc": 0.8473,
+   "euler": 0.8983,
+   "random": 0.7827,
+   "maxwell": 0.8766,
+   "yeoh": 0.9149,
+   "wave": 0.8838,
+   "acoustic": 0.7532,
+   "burgers": 0.8309,
+   "navier": 0.8822,
+   "quarter_car": 0.8719,
+   "random_big": 0.7296,
+   "среднее (10 семейств v2)": 0.8542
+  },
+  "loop_v3": {
+   "rlc": 0.849,
+   "euler": 0.8932,
+   "random": 0.7871,
+   "maxwell": 0.8726,
+   "yeoh": 0.9213,
+   "wave": 0.8652,
+   "acoustic": 0.7752,
+   "burgers": 0.8299,
+   "navier": 0.906,
+   "quarter_car": 0.8639,
+   "random_big": 0.7673,
+   "среднее (10 семейств v2)": 0.8563
+  },
+  "v3_frozen": {
+   "rlc": 0.7946,
+   "euler": 0.7073,
+   "random": 0.7587,
+   "maxwell": 0.767,
+   "yeoh": 0.7292,
+   "wave": 0.8036,
+   "acoustic": 0.6592,
+   "burgers": 0.7253,
+   "navier": 0.7507,
+   "quarter_car": 0.7164,
+   "random_big": 0.7271,
+   "среднее (10 семейств v2)": 0.7412
+  },
+  "v3_scratch": {
+   "rlc": 0.7992,
+   "euler": 0.6873,
+   "random": 0.759,
+   "maxwell": 0.7649,
+   "yeoh": 0.7135,
+   "wave": 0.788,
+   "acoustic": 0.6583,
+   "burgers": 0.7229,
+   "navier": 0.748,
+   "quarter_car": 0.7276,
+   "random_big": 0.7166,
+   "среднее (10 семейств v2)": 0.7369
+  },
+  "v3_frozen_40": {
+   "rlc": 0.8314,
+   "euler": 0.7476,
+   "random": 0.7824,
+   "maxwell": 0.7874,
+   "yeoh": 0.7818,
+   "wave": 0.8236,
+   "acoustic": 0.6756,
+   "burgers": 0.7439,
+   "navier": 0.7883,
+   "quarter_car": 0.7484,
+   "random_big": 0.7434,
+   "среднее (10 семейств v2)": 0.771
+  },
+  "perceiver_pool_L64_K4 (v2, тест v2)": {
+   "rlc": 0.6791,
+   "euler": 0.5549,
+   "random": 0.4837,
+   "maxwell": 0.6115,
+   "yeoh": 0.636,
+   "wave": 0.5272,
+   "acoustic": 0.4462,
+   "burgers": 0.5367,
+   "navier": 0.5965,
+   "quarter_car": 0.5751,
+   "random_big": NaN,
+   "среднее (10 семейств v2)": 0.5647
+  }
+ },
+ "ilp": {
+  "f1 | 10 семейств v2": {
+   "loop_all": 0.8195,
+   "loop_v3": 0.8243,
+   "v3_frozen": 0.7191,
+   "v3_frozen_40": 0.7436,
+   "v3_scratch": 0.7122
+  },
+  "f1 | широкие (13–20 столбцов)": {
+   "loop_all": 0.7252,
+   "loop_v3": 0.769,
+   "v3_frozen": 0.7223,
+   "v3_frozen_40": 0.7406,
+   "v3_scratch": 0.7188
+  },
+  "shd | 10 семейств v2": {
+   "loop_all": 2.8367,
+   "loop_v3": 2.7633,
+   "v3_frozen": 4.5883,
+   "v3_frozen_40": 4.28,
+   "v3_scratch": 4.6333
+  },
+  "shd | широкие (13–20 столбцов)": {
+   "loop_all": 9.49,
+   "loop_v3": 7.67,
+   "v3_frozen": 9.39,
+   "v3_frozen_40": 8.82,
+   "v3_scratch": 9.78
+  },
+  "precision | 10 семейств v2": {
+   "loop_all": 0.8446,
+   "loop_v3": 0.8462,
+   "v3_frozen": 0.7291,
+   "v3_frozen_40": 0.7526,
+   "v3_scratch": 0.7228
+  },
+  "precision | широкие (13–20 столбцов)": {
+   "loop_all": 0.7391,
+   "loop_v3": 0.7732,
+   "v3_frozen": 0.7228,
+   "v3_frozen_40": 0.7415,
+   "v3_scratch": 0.7169
+  },
+  "recall | 10 семейств v2": {
+   "loop_all": 0.8099,
+   "loop_v3": 0.8203,
+   "v3_frozen": 0.7311,
+   "v3_frozen_40": 0.7539,
+   "v3_scratch": 0.7241
+  },
+  "recall | широкие (13–20 столбцов)": {
+   "loop_all": 0.7257,
+   "loop_v3": 0.7735,
+   "v3_frozen": 0.7366,
+   "v3_frozen_40": 0.7526,
+   "v3_scratch": 0.7357
+  }
+ },
+ "per_loop": {
+  "loop_all": {
+   "1": 0.7927,
+   "2": 0.8396,
+   "3": 0.8504,
+   "4": 0.8506
+  },
+  "loop_v3": {
+   "1": 0.7946,
+   "2": 0.8418,
+   "3": 0.8522,
+   "4": 0.8526
+  },
+  "v3_frozen": {
+   "1": 0.7191,
+   "2": 0.7366,
+   "3": 0.741,
+   "4": 0.7431
+  },
+  "v3_scratch": {
+   "1": 0.7128,
+   "2": 0.7318,
+   "3": 0.7369,
+   "4": 0.7388
+  },
+  "v3_frozen_40": {
+   "1": 0.7411,
+   "2": 0.7646,
+   "3": 0.7716,
+   "4": 0.7731
+  }
+ },
+ "obs": {
+  "f1 | 10 семейств v2": {
+   "PC": 0.2793,
+   "loop_all": 0.5916,
+   "loop_v3": 0.5937,
+   "pc": 0.2793,
+   "v3_frozen": 0.4053,
+   "v3_frozen_40": 0.4528,
+   "v3_scratch": 0.3816
+  },
+  "f1 | широкие": {
+   "PC": 0.4432,
+   "loop_all": 0.523,
+   "loop_v3": 0.6306,
+   "pc": 0.4432,
+   "v3_frozen": 0.5084,
+   "v3_frozen_40": 0.5301,
+   "v3_scratch": 0.5093
+  },
+  "skeleton_f1 | 10 семейств v2": {
+   "PC": 0.5186,
+   "loop_all": 0.7078,
+   "loop_v3": 0.7104,
+   "pc": 0.5186,
+   "v3_frozen": 0.5817,
+   "v3_frozen_40": 0.6199,
+   "v3_scratch": 0.5733
+  },
+  "skeleton_f1 | широкие": {
+   "PC": 0.6639,
+   "loop_all": 0.7189,
+   "loop_v3": 0.7831,
+   "pc": 0.6639,
+   "v3_frozen": 0.7376,
+   "v3_frozen_40": 0.7527,
+   "v3_scratch": 0.7391
+  },
+  "shd | 10 семейств v2": {
+   "PC": 10.36,
+   "loop_all": 6.0133,
+   "loop_v3": 5.9467,
+   "pc": 10.36,
+   "v3_frozen": 8.27,
+   "v3_frozen_40": 8.0133,
+   "v3_scratch": 8.38
+  },
+  "shd | широкие": {
+   "PC": 14.5,
+   "loop_all": 14.0667,
+   "loop_v3": 10.8,
+   "pc": 14.5,
+   "v3_frozen": 13.5333,
+   "v3_frozen_40": 12.7333,
+   "v3_scratch": 13.3667
+  }
+ },
+ "best": "loop_v3",
+ "second": "v3_frozen_40",
+ "cardekho": {
+  "петлевой, данные v3": [
+   [
+    "engine",
+    "mileage"
+   ],
+   [
+    "engine",
+    "seats"
+   ],
+   [
+    "owner3",
+    "owner2"
+   ],
+   [
+    "petrol",
+    "engine"
+   ],
+   [
+    "petrol",
+    "mileage"
+   ],
+   [
+    "petrol",
+    "trustmark"
+   ],
+   [
+    "power",
+    "automatic"
+   ],
+   [
+    "power",
+    "engine"
+   ],
+   [
+    "power",
+    "price"
+   ],
+   [
+    "price",
+    "automatic"
+   ],
+   [
+    "year",
+    "mileage"
+   ],
+   [
+    "year",
+    "owner2"
+   ],
+   [
+    "year",
+    "price"
+   ],
+   [
+    "year",
+    "seats"
+   ]
+  ],
+  "Feature Perceiver ❄, 40 эпох": [
+   [
+    "automatic",
+    "dealer"
+   ],
+   [
+    "automatic",
+    "price"
+   ],
+   [
+    "dealer",
+    "price"
+   ],
+   [
+    "engine",
+    "mileage"
+   ],
+   [
+    "engine",
+    "power"
+   ],
+   [
+    "engine",
+    "price"
+   ],
+   [
+    "engine",
+    "seats"
+   ],
+   [
+    "engine",
+    "trustmark"
+   ],
+   [
+    "petrol",
+    "mileage"
+   ],
+   [
+    "petrol",
+    "trustmark"
+   ],
+   [
+    "power",
+    "automatic"
+   ],
+   [
+    "power",
+    "price"
+   ],
+   [
+    "power",
+    "seats"
+   ],
+   [
+    "year",
+    "mileage"
+   ],
+   [
+    "year",
+    "owner2"
+   ],
+   [
+    "year",
+    "price"
+   ],
+   [
+    "year",
+    "seats"
+   ]
+  ]
+ },
+ "cardekho_prior": {
+  "петлевой, данные v3": {
+   "ожидаемых связей": 17,
+   "найдено (любое направление)": 9,
+   "найдено (то же направление)": 6,
+   "рёбер в прогнозе": 14,
+   "доля рёбер из списка ожиданий": 0.643
+  },
+  "Feature Perceiver ❄, 40 эпох": {
+   "ожидаемых связей": 17,
+   "найдено (любое направление)": 9,
+   "найдено (то же направление)": 8,
+   "рёбер в прогнозе": 17,
+   "доля рёбер из списка ожиданий": 0.529
+  },
+  "PC (classic, α = 0.01), скелет": {
+   "ожидаемых связей": 17,
+   "найдено (любое направление)": 13,
+   "найдено (то же направление)": 4,
+   "рёбер в прогнозе": 33,
+   "доля рёбер из списка ожиданий": 0.394
+  }
+ },
+ "runtime_s": 23.159489820999624
+}

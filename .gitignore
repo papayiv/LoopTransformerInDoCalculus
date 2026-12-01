@@ -11,4 +11,5 @@ slides/*.out
 slides/*.snm
 slides/*.toc
 data/pools/
+data/pools_v3/
 logs/

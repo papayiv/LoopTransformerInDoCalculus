@@ -1,0 +1,505 @@
+{
+ "thr": {
+  "loop_all": {
+   "F1 по семействам": {
+    "acoustic": 0.7532,
+    "burgers": 0.8309,
+    "euler": 0.8983,
+    "maxwell": 0.8766,
+    "navier": 0.8822,
+    "quarter_car": 0.8719,
+    "random": 0.7827,
+    "random_big": 0.7296,
+    "rlc": 0.8473,
+    "wave": 0.8838,
+    "yeoh": 0.9149
+   },
+   "SHD по семействам": {
+    "acoustic": 5.3,
+    "burgers": 2.06,
+    "euler": 2.414,
+    "maxwell": 3.133,
+    "navier": 1.873,
+    "quarter_car": 3.06,
+    "random": 2.981,
+    "random_big": 10.185,
+    "rlc": 2.148,
+    "wave": 1.253,
+    "yeoh": 1.773
+   },
+   "F1 среднее (10 семейств v2)": 0.8542,
+   "SHD среднее (10 семейств v2)": 2.6,
+   "F1 random_big": 0.7296
+  },
+  "loop_v3": {
+   "F1 по семействам": {
+    "acoustic": 0.7752,
+    "burgers": 0.8299,
+    "euler": 0.8932,
+    "maxwell": 0.8726,
+    "navier": 0.906,
+    "quarter_car": 0.8639,
+    "random": 0.7871,
+    "random_big": 0.7673,
+    "rlc": 0.849,
+    "wave": 0.8652,
+    "yeoh": 0.9213
+   },
+   "SHD по семействам": {
+    "acoustic": 4.78,
+    "burgers": 2.013,
+    "euler": 2.448,
+    "maxwell": 3.167,
+    "navier": 1.48,
+    "quarter_car": 3.413,
+    "random": 2.867,
+    "random_big": 8.4,
+    "rlc": 2.09,
+    "wave": 1.313,
+    "yeoh": 1.68
+   },
+   "F1 среднее (10 семейств v2)": 0.8563,
+   "SHD среднее (10 семейств v2)": 2.525,
+   "F1 random_big": 0.7673
+  },
+  "v3_frozen": {
+   "F1 по семействам": {
+    "acoustic": 0.6592,
+    "burgers": 0.7253,
+    "euler": 0.7073,
+    "maxwell": 0.767,
+    "navier": 0.7507,
+    "quarter_car": 0.7164,
+    "random": 0.7587,
+    "random_big": 0.7271,
+    "rlc": 0.7946,
+    "wave": 0.8036,
+    "yeoh": 0.7292
+   },
+   "SHD по семействам": {
+    "acoustic": 6.787,
+    "burgers": 3.52,
+    "euler": 8.362,
+    "maxwell": 5.887,
+    "navier": 3.94,
+    "quarter_car": 6.713,
+    "random": 3.678,
+    "random_big": 10.27,
+    "rlc": 2.824,
+    "wave": 2.56,
+    "yeoh": 6.573
+   },
+   "F1 среднее (10 семейств v2)": 0.7412,
+   "SHD среднее (10 семейств v2)": 5.084,
+   "F1 random_big": 0.7271
+  },
+  "v3_scratch": {
+   "F1 по семействам": {
+    "acoustic": 0.6583,
+    "burgers": 0.7229,
+    "euler": 0.6873,
+    "maxwell": 0.7649,
+    "navier": 0.748,
+    "quarter_car": 0.7276,
+    "random": 0.759,
+    "random_big": 0.7166,
+    "rlc": 0.7992,
+    "wave": 0.788,
+    "yeoh": 0.7135
+   },
+   "SHD по семействам": {
+    "acoustic": 6.627,
+    "burgers": 3.453,
+    "euler": 8.819,
+    "maxwell": 6.06,
+    "navier": 3.98,
+    "quarter_car": 6.46,
+    "random": 3.748,
+    "random_big": 10.774,
+    "rlc": 2.719,
+    "wave": 2.667,
+    "yeoh": 7.047
+   },
+   "F1 среднее (10 семейств v2)": 0.7369,
+   "SHD среднее (10 семейств v2)": 5.158,
+   "F1 random_big": 0.7166
+  },
+  "v3_frozen_40": {
+   "F1 по семействам": {
+    "acoustic": 0.6756,
+    "burgers": 0.7439,
+    "euler": 0.7476,
+    "maxwell": 0.7874,
+    "navier": 0.7883,
+    "quarter_car": 0.7484,
+    "random": 0.7824,
+    "random_big": 0.7434,
+    "rlc": 0.8314,
+    "wave": 0.8236,
+    "yeoh": 0.7818
+   },
+   "SHD по семействам": {
+    "acoustic": 7.007,
+    "burgers": 3.233,
+    "euler": 7.11,
+    "maxwell": 5.3,
+    "navier": 3.273,
+    "quarter_car": 6.14,
+    "random": 3.363,
+    "random_big": 9.559,
+    "rlc": 2.324,
+    "wave": 2.327,
+    "yeoh": 5.42
+   },
+   "F1 среднее (10 семейств v2)": 0.771,
+   "SHD среднее (10 семейств v2)": 4.55,
+   "F1 random_big": 0.7434
+  }
+ },
+ "ilp": {
+  "loop_all": {
+   "F1 по семействам": {
+    "acoustic": 0.7142,
+    "burgers": 0.7871,
+    "euler": 0.8663,
+    "maxwell": 0.8016,
+    "navier": 0.8223,
+    "quarter_car": 0.8238,
+    "random": 0.7967,
+    "random_big": 0.7252,
+    "rlc": 0.8145,
+    "wave": 0.8529,
+    "yeoh": 0.9239
+   },
+   "SHD по семействам": {
+    "acoustic": 5.037,
+    "burgers": 2.34,
+    "euler": 3.014,
+    "maxwell": 4.049,
+    "navier": 2.49,
+    "quarter_car": 3.735,
+    "random": 2.761,
+    "random_big": 9.49,
+    "rlc": 1.971,
+    "wave": 1.423,
+    "yeoh": 1.529
+   },
+   "F1 среднее (10 семейств v2)": 0.8203,
+   "SHD среднее (10 семейств v2)": 2.835,
+   "F1 random_big": 0.7252
+  },
+  "loop_v3": {
+   "F1 по семействам": {
+    "acoustic": 0.7414,
+    "burgers": 0.7832,
+    "euler": 0.8592,
+    "maxwell": 0.7923,
+    "navier": 0.8365,
+    "quarter_car": 0.8219,
+    "random": 0.7869,
+    "random_big": 0.769,
+    "rlc": 0.8365,
+    "wave": 0.8537,
+    "yeoh": 0.952
+   },
+   "SHD по семействам": {
+    "acoustic": 4.574,
+    "burgers": 2.453,
+    "euler": 3.11,
+    "maxwell": 4.148,
+    "navier": 2.275,
+    "quarter_car": 4.122,
+    "random": 2.739,
+    "random_big": 7.67,
+    "rlc": 1.794,
+    "wave": 1.346,
+    "yeoh": 0.98
+   },
+   "F1 среднее (10 семейств v2)": 0.8263,
+   "SHD среднее (10 семейств v2)": 2.754,
+   "F1 random_big": 0.769
+  },
+  "v3_frozen": {
+   "F1 по семействам": {
+    "acoustic": 0.6322,
+    "burgers": 0.7128,
+    "euler": 0.6749,
+    "maxwell": 0.7032,
+    "navier": 0.6912,
+    "quarter_car": 0.6679,
+    "random": 0.7549,
+    "random_big": 0.7223,
+    "rlc": 0.7416,
+    "wave": 0.8034,
+    "yeoh": 0.7994
+   },
+   "SHD по семействам": {
+    "acoustic": 5.926,
+    "burgers": 3.208,
+    "euler": 7.726,
+    "maxwell": 5.656,
+    "navier": 4.216,
+    "quarter_car": 6.469,
+    "random": 3.25,
+    "random_big": 9.39,
+    "rlc": 2.765,
+    "wave": 2.135,
+    "yeoh": 4.647
+   },
+   "F1 среднее (10 семейств v2)": 0.7182,
+   "SHD среднее (10 семейств v2)": 4.6,
+   "F1 random_big": 0.7223
+  },
+  "v3_scratch": {
+   "F1 по семействам": {
+    "acoustic": 0.6315,
+    "burgers": 0.7106,
+    "euler": 0.6592,
+    "maxwell": 0.6997,
+    "navier": 0.683,
+    "quarter_car": 0.6737,
+    "random": 0.7417,
+    "random_big": 0.7188,
+    "rlc": 0.7466,
+    "wave": 0.781,
+    "yeoh": 0.79
+   },
+   "SHD по семействам": {
+    "acoustic": 5.685,
+    "burgers": 3.038,
+    "euler": 7.877,
+    "maxwell": 5.836,
+    "navier": 4.314,
+    "quarter_car": 6.49,
+    "random": 3.295,
+    "random_big": 9.78,
+    "rlc": 2.603,
+    "wave": 2.308,
+    "yeoh": 5.02
+   },
+   "F1 среднее (10 семейств v2)": 0.7117,
+   "SHD среднее (10 семейств v2)": 4.646,
+   "F1 random_big": 0.7188
+  },
+  "v3_frozen_40": {
+   "F1 по семействам": {
+    "acoustic": 0.6373,
+    "burgers": 0.7262,
+    "euler": 0.7152,
+    "maxwell": 0.6982,
+    "navier": 0.7374,
+    "quarter_car": 0.6908,
+    "random": 0.7873,
+    "random_big": 0.7406,
+    "rlc": 0.7798,
+    "wave": 0.8084,
+    "yeoh": 0.8372
+   },
+   "SHD по семействам": {
+    "acoustic": 6.333,
+    "burgers": 3.113,
+    "euler": 6.849,
+    "maxwell": 5.508,
+    "navier": 3.49,
+    "quarter_car": 6.49,
+    "random": 3.068,
+    "random_big": 8.82,
+    "rlc": 2.118,
+    "wave": 2.192,
+    "yeoh": 3.941
+   },
+   "F1 среднее (10 семейств v2)": 0.7418,
+   "SHD среднее (10 семейств v2)": 4.31,
+   "F1 random_big": 0.7406
+  }
+ },
+ "obs": {
+  "loop_all": {
+   "F1 по семействам": {
+    "acoustic": 0.4869,
+    "burgers": 0.4192,
+    "euler": 0.6165,
+    "maxwell": 0.5611,
+    "navier": 0.6836,
+    "quarter_car": 0.5911,
+    "random": 0.6347,
+    "random_big": 0.523,
+    "rlc": 0.4548,
+    "wave": 0.5965,
+    "yeoh": 0.872
+   },
+   "SHD по семействам": {
+    "acoustic": 8.867,
+    "burgers": 6.167,
+    "euler": 7.4,
+    "maxwell": 7.233,
+    "navier": 4.133,
+    "quarter_car": 8.833,
+    "random": 5.167,
+    "random_big": 14.067,
+    "rlc": 5.833,
+    "wave": 4.1,
+    "yeoh": 2.4
+   },
+   "F1 среднее (10 семейств v2)": 0.5916,
+   "SHD среднее (10 семейств v2)": 6.013,
+   "F1 random_big": 0.523
+  },
+  "loop_v3": {
+   "F1 по семействам": {
+    "acoustic": 0.4975,
+    "burgers": 0.4158,
+    "euler": 0.6438,
+    "maxwell": 0.6248,
+    "navier": 0.6776,
+    "quarter_car": 0.5732,
+    "random": 0.5811,
+    "random_big": 0.6306,
+    "rlc": 0.471,
+    "wave": 0.618,
+    "yeoh": 0.8339
+   },
+   "SHD по семействам": {
+    "acoustic": 8.7,
+    "burgers": 6.333,
+    "euler": 6.833,
+    "maxwell": 6.6,
+    "navier": 4.1,
+    "quarter_car": 9.433,
+    "random": 5.367,
+    "random_big": 10.8,
+    "rlc": 5.4,
+    "wave": 3.333,
+    "yeoh": 3.367
+   },
+   "F1 среднее (10 семейств v2)": 0.5937,
+   "SHD среднее (10 семейств v2)": 5.947,
+   "F1 random_big": 0.6306
+  },
+  "v3_frozen": {
+   "F1 по семействам": {
+    "acoustic": 0.2683,
+    "burgers": 0.3249,
+    "euler": 0.3684,
+    "maxwell": 0.4363,
+    "navier": 0.4129,
+    "quarter_car": 0.3326,
+    "random": 0.5285,
+    "random_big": 0.5084,
+    "rlc": 0.371,
+    "wave": 0.5304,
+    "yeoh": 0.4801
+   },
+   "SHD по семействам": {
+    "acoustic": 10.067,
+    "burgers": 6.233,
+    "euler": 12.4,
+    "maxwell": 9.5,
+    "navier": 6.733,
+    "quarter_car": 11.467,
+    "random": 5.3,
+    "random_big": 13.533,
+    "rlc": 5.533,
+    "wave": 4.767,
+    "yeoh": 10.7
+   },
+   "F1 среднее (10 семейств v2)": 0.4053,
+   "SHD среднее (10 семейств v2)": 8.27,
+   "F1 random_big": 0.5084
+  },
+  "v3_scratch": {
+   "F1 по семействам": {
+    "acoustic": 0.2287,
+    "burgers": 0.3311,
+    "euler": 0.304,
+    "maxwell": 0.4204,
+    "navier": 0.4279,
+    "quarter_car": 0.3109,
+    "random": 0.5089,
+    "random_big": 0.5093,
+    "rlc": 0.3049,
+    "wave": 0.5324,
+    "yeoh": 0.4474
+   },
+   "SHD по семействам": {
+    "acoustic": 9.967,
+    "burgers": 5.9,
+    "euler": 13.1,
+    "maxwell": 9.633,
+    "navier": 6.633,
+    "quarter_car": 11.967,
+    "random": 5.867,
+    "random_big": 13.367,
+    "rlc": 5.8,
+    "wave": 3.967,
+    "yeoh": 10.967
+   },
+   "F1 среднее (10 семейств v2)": 0.3816,
+   "SHD среднее (10 семейств v2)": 8.38,
+   "F1 random_big": 0.5093
+  },
+  "v3_frozen_40": {
+   "F1 по семействам": {
+    "acoustic": 0.3357,
+    "burgers": 0.355,
+    "euler": 0.4314,
+    "maxwell": 0.4785,
+    "navier": 0.5118,
+    "quarter_car": 0.3482,
+    "random": 0.5545,
+    "random_big": 0.5301,
+    "rlc": 0.3764,
+    "wave": 0.5638,
+    "yeoh": 0.5728
+   },
+   "SHD по семействам": {
+    "acoustic": 10.867,
+    "burgers": 6.533,
+    "euler": 12.067,
+    "maxwell": 8.9,
+    "navier": 5.633,
+    "quarter_car": 12.033,
+    "random": 5.333,
+    "random_big": 12.733,
+    "rlc": 5.467,
+    "wave": 4.067,
+    "yeoh": 9.233
+   },
+   "F1 среднее (10 семейств v2)": 0.4528,
+   "SHD среднее (10 семейств v2)": 8.013,
+   "F1 random_big": 0.5301
+  }
+ },
+ "thr_per_loop": {
+  "loop_all": {
+   "1": 0.7927,
+   "2": 0.8396,
+   "3": 0.8504,
+   "4": 0.8506
+  },
+  "loop_v3": {
+   "1": 0.7946,
+   "2": 0.8418,
+   "3": 0.8522,
+   "4": 0.8526
+  },
+  "v3_frozen": {
+   "1": 0.7191,
+   "2": 0.7366,
+   "3": 0.741,
+   "4": 0.7431
+  },
+  "v3_scratch": {
+   "1": 0.7128,
+   "2": 0.7318,
+   "3": 0.7369,
+   "4": 0.7388
+  },
+  "v3_frozen_40": {
+   "1": 0.7411,
+   "2": 0.7646,
+   "3": 0.7716,
+   "4": 0.7731
+  }
+ }
+}

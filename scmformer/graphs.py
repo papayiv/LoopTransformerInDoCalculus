@@ -21,7 +21,9 @@ from scipy.optimize import minimize
 
 from rlcfreq.structure import Graph, ParentSet, local_scores, shd, solve_ilp
 
-__all__ = ["edges_from_matrix", "matrix_from_edges", "threshold_graph", "ilp_graph", "metrics",
+LAZY_FROM = 11        # columns: from here on the cluster constraints are generated lazily (2^N rows otherwise)
+
+__all__ = ["solve_ilp_lazy", "edges_from_matrix", "matrix_from_edges", "threshold_graph", "ilp_graph", "metrics",
            "metrics_matrix", "PairLogit", "pair_design"]
 
 
@@ -73,7 +75,66 @@ def ilp_graph(Gamma: np.ndarray, variables: Sequence[str], lam: float = 0.0, max
                 if data_cost:
                     cost += alpha * data_cost[(c, tuple(sorted(S)))]
                 scores.append(ParentSet(c, tuple(S), 0.0, 0.0, 0.0, cost, {}, 0.0))
+    if n >= LAZY_FROM and k_best == 1:
+        return solve_ilp_lazy(scores, variables)
     return solve_ilp(scores, variables, k_best=k_best)
+
+
+def solve_ilp_lazy(scores: Sequence[ParentSet], variables: Sequence[str], max_rounds: int = 500) -> List[Graph]:
+    """The cheapest DAG by the same ILP as :func:`rlcfreq.structure.solve_ilp`, with lazy cluster cuts.
+
+    The lab-3 solver writes the cluster constraint of *every* subset of columns (``2^N`` rows): fine for
+    ``N ≤ 12``, gigabytes for 16–20 columns.  Here the ILP is solved with no cluster constraints, every
+    strongly connected component (≥ 2 columns) of the solution gets its constraint
+    ``Σ_{p: child ∈ C, parents ∩ C = ∅} x_p ≥ 1``, and the ILP is solved again until the solution is
+    acyclic.  Every added row is one of the rows of the full ILP, and the final solution satisfies all
+    of them, so the optimum is the same.
+    """
+    import networkx as nx
+    from scipy.optimize import Bounds, LinearConstraint, milp
+    from scipy.sparse import csr_matrix
+
+    variables = list(variables)
+    k = {v: m for m, v in enumerate(variables)}
+    P, n = len(scores), len(variables)
+    c = np.array([s.cost for s in scores])
+    A = csr_matrix((np.ones(P), ([k[s.child] for s in scores], np.arange(P))), shape=(n, P))
+    child = np.array([k[s.child] for s in scores])
+    pmask = np.zeros((P, n), bool)
+    for q, s_ in enumerate(scores):
+        pmask[q, [k[x] for x in s_.parents]] = True
+
+    def cut(C) -> np.ndarray:
+        inside = np.zeros(n, bool)
+        inside[list(C)] = True
+        return (inside[child] & ~(pmask & inside).any(1)).astype(float)
+
+    # all clusters of 2 and 3 columns up front (≤ 1330 rows for N = 20): they remove most cycles at once
+    rows: List[np.ndarray] = [cut(C) for size in (2, 3) for C in combinations(range(n), size)]
+    seen = {frozenset(C) for size in (2, 3) for C in combinations(range(n), size)}
+    for _ in range(max_rounds):
+        cons = [LinearConstraint(A, 1.0, 1.0)]
+        if rows:
+            cons.append(LinearConstraint(csr_matrix(np.array(rows)), 1.0, np.inf))
+        res = milp(c, constraints=cons, integrality=np.ones(P), bounds=Bounds(0, 1))
+        if res.status != 0 or res.x is None:
+            return []
+        chosen = tuple(int(p) for p in np.flatnonzero(res.x > 0.5))
+        D = nx.DiGraph()
+        D.add_nodes_from(range(n))
+        D.add_edges_from((k[p], k[scores[q].child]) for q in chosen for p in scores[q].parents)
+        sccs = [C for C in nx.strongly_connected_components(D) if len(C) > 1]
+        if not sccs:
+            return [Graph({scores[q].child: scores[q].parents for q in chosen}, float(c[list(chosen)].sum()), chosen)]
+        new = [frozenset(C) for C in sccs]
+        for C in sccs:                                   # plus every short cycle inside the component
+            for cyc in nx.simple_cycles(D.subgraph(C), length_bound=6):
+                new.append(frozenset(cyc))
+        for C in new:
+            if C not in seen:
+                seen.add(C)
+                rows.append(cut(C))
+    raise RuntimeError("lazy ILP did not converge")
 
 
 def metrics(est: set, truth: set) -> Dict[str, float]:
