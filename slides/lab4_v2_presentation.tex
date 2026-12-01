@@ -1,0 +1,152 @@
+% Презентация ЛР 4, версия 2 (Perceiver, расширенная коллекция). Сборка: xelatex lab4_v2_presentation.tex
+% Рисунки — figures/; их делает notebooks/lab4_v2_perceiver.ipynb. Числа — results/v2/summary_v2.json.
+% Пока ноутбук не запущен, на месте рисунков стоят рамки-заглушки.
+\documentclass[11pt,aspectratio=43]{beamer}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setsansfont{DejaVu Sans}[Scale=0.88]
+  \setmainfont{DejaVu Serif}[Scale=0.88]
+  \setmonofont{DejaVu Sans Mono}[Scale=0.8]
+  \usepackage{polyglossia}
+  \setmainlanguage{russian}
+  \newfontfamily\cyrillicfontsf{DejaVu Sans}[Scale=0.88]
+\else
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[russian]{babel}
+\fi
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+
+% ---------- оформление как в презентации ЛР 2 ----------
+\definecolor{mred}{RGB}{200,16,46}
+\definecolor{mgray}{RGB}{236,236,236}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=mred,bg=mgray}
+\setbeamercolor{title}{fg=mred,bg=mgray}
+\setbeamercolor{structure}{fg=mred!80!black}
+\setbeamercolor{block title}{fg=black}
+\setbeamerfont{frametitle}{size=\large}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3ex,dp=1.4ex,leftskip=0.6em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{0.8ex}}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamersize{text margin left=1.2em,text margin right=1.2em}
+\newcommand{\head}[1]{\textbf{#1}\par}
+\newcommand{\src}[1]{{\scriptsize\color{black!60}#1}}
+% рисунок или заглушка, если ноутбук ещё не запускался
+\newcommand{\fig}[2]{\IfFileExists{../figures/#1}{\includegraphics[width=#2]{#1}}%
+  {\fbox{\parbox[c][0.3\textheight][c]{#2}{\centering\scriptsize\color{black!50}\texttt{\detokenize{#1}}\par(запустите ноутбук)}}}}
+
+\title{Прогноз структуры SCM: Perceiver на сырых данных\\ и расширенная коллекция}
+\subtitle{Лабораторная работа 4, версия 2}
+\author{(ФИО)}
+\date{2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \vspace*{-0.4em}
+  \begin{beamercolorbox}[wd=\textwidth,sep=0.9em,center]{title}
+    {\large\inserttitle}\par\vspace{0.4em}
+    {\color{black}\normalsize\insertsubtitle}
+  \end{beamercolorbox}
+  \vfill
+  \centering\insertauthor\par\vspace{0.3em}\insertdate
+  \vfill
+  \src{10 семейств SCM: RLC, Эйлер, случайные + 7 моделей исследовательской группы $\cdot$ Perceiver (Jaegle et al. 2021)}
+\end{frame}
+
+\begin{frame}{Что изменилось и какие гипотезы проверяются}
+  \small
+  \begin{tabular}{@{}p{0.29\textwidth}p{0.63\textwidth}@{}}
+    \toprule
+    предложение & гипотеза \\
+    \midrule
+    расширить коллекцию репозиториями команды & \textbf{H1} разнообразие данных улучшает перенос на незнакомую физику \\
+    Perceiver вместо ручных признаков & \textbf{H2} сеть на сырых ячейках заменяет 23 признака; \textbf{H4} нет зависимости от размерности \\
+    большой латентный массив & \textbf{H3} большой $L$ при одной итерации не хуже малого $L$ при $K=4$ \\
+    понятный ноутбук & схемы архитектуры, карта внимания латентов \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \head{Сравнение честное} одна целевая функция (BCE + сложность + устойчивость к $do$ + NOTEARS), одни данные,
+  оценка на отложенных моделях каждого семейства.
+\end{frame}
+
+\begin{frame}{Коллекция: 7 новых семейств из ЛР 1–3 команды}
+  \centering\fig{collection_families.png}{\textwidth}\par
+  \src{дерево уравнения $\to$ SCM на ячейках: корни — состояние (поле и производные / состояние ОДУ), узлы — термы уравнения;
+  структура выбирается случайно там, где её выбирала ЛР 3; \texttt{navier} — реальное обтекание цилиндра (Nektar++, Re = 100)}
+\end{frame}
+
+\begin{frame}{Perceiver для структуры SCM}
+  \centering\fig{arch_perceiver.png}{\textwidth}\par
+  \small
+  \begin{itemize}
+    \item токен — \textbf{ячейка} $x_{tj}$; столбец задаётся случайным вектором $\mathrm{id}_j$ (новым на каждом проходе) $\Rightarrow$ любое $N$, эквивариантность;
+    \item латенты $z\in\mathbb R^{L\times d}$ читают $\approx1250$ ячеек за $O(L\,T N)$; после каждой итерации — $\Gamma_k$ (Perceiver IO).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Две архитектуры}
+  \centering\fig{arch_loop.png}{\textwidth}\par\vspace{0.3em}
+  \fig{arch_comparison.png}{0.85\textwidth}
+\end{frame}
+
+\begin{frame}{H1: разнообразие данных — подтверждается}
+  \centering\fig{v2_h1_lopo.png}{\textwidth}\par
+  \small leave-one-project-out, одинаковый объём обучения (4600 выборок): F1 на незнакомом семействе
+  \textbf{0.514 $\to$ 0.635}, SHD 10.8 $\to$ 7.2; улучшение во всех 7 семействах.
+\end{frame}
+
+\begin{frame}{H2: Perceiver против ручных признаков}
+  \centering\fig{v2_h2_families.png}{\textwidth}\par
+  \small
+  F1 $[\Gamma_K\ge0.5]$: петлевой трансформер \textbf{0.848}; Perceiver на ячейках 0.456, с обучаемым do-вложением 0.565,
+  гибрид с ручными признаками 0.686 (ЦЛП: 0.840 / 0.440 / 0.548 / 0.665). Без интервенций Perceiver почти не находит рёбер (0.03 против 0.59).
+  \textbf{H2 не подтверждена} при бюджете 20 эпох на CPU: внимание латентов почти равномерно, информация о паре теряется в узком месте.
+\end{frame}
+
+\begin{frame}{H3: большой латентный массив и одна итерация}
+  \centering\fig{v2_h3_full.png}{\textwidth}\par
+  \small Размер латентов не важен: на всей коллекции $L{=}16,K{=}1$ / $L{=}256,K{=}1$ / $L{=}64,K{=}4$ — 0.585 / 0.594 / 0.585 после 8 эпох.
+  В Perceiver $\Gamma_1=\Gamma_4$ (0.564 / 0.563): итерации не нужны, но и большой $L$ не помогает;
+  в петлевом трансформере итерации дают $0.783\to0.844$. \textbf{H3 не подтверждена.}
+\end{frame}
+
+\begin{frame}{Последовательность графов: обтекание цилиндра}
+  \centering\fig{v2_sequence_cylinder_wake.png}{0.8\textwidth}\par
+  \small Петлевой трансформер на расширенной коллекции, данные Nektar++ (вне обучения); все 4 внешних случая с интервенциями — SHD 0.
+  По графу: $u_t=-0.9989\,(u\cdot\nabla)u-0.9997\,p_x+0.00994\,\Delta u$ (истина $\beta=1,\ \nu=0.01$), $R^2=0.998$, устойчиво под $do$.
+\end{frame}
+
+\begin{frame}{Что видят латенты}
+  \centering\fig{v2_latent_attention.png}{\textwidth}\par
+  \small Масса внимания латентов по столбцам 0.07–0.12, доли режимов близки к долям строк: латенты усредняют ячейки, а не выделяют пары —
+  отсюда отставание Perceiver; итерации почти не меняют внимание.
+\end{frame}
+
+\begin{frame}{Выводы}
+  \small
+  \begin{itemize}
+    \item \textbf{H1 да}: перенос на незнакомую физику $0.51\to0.64$ во всех 7 семействах при том же объёме данных; переобучение меньше.
+    \item \textbf{H2 нет} (при нашем бюджете): ручные признаки + петлевой трансформер 0.85 против 0.46–0.69 у Perceiver; полезнее всего обучаемое сравнение $do$ и наблюдения (+0.11).
+    \item \textbf{H3 нет}: размер латентов не важен, итерации Perceiver не нужны; в петлевом трансформере итерации работают за счёт сужения маски.
+    \item \textbf{H4}: Perceiver работает на 20 столбцах, но теряет больше петлевого трансформера (который тоже не зависит от размерности).
+    \item Итоговая модель — петлевой трансформер на 10 семействах: F1 0.84, SHD 2.5; реальное обтекание цилиндра — SHD 0, $\nu=0.00994$.
+  \end{itemize}
+  \vfill
+  \src{Код: \texttt{scmformer} (\texttt{team\_sources}, \texttt{formula}, \texttt{perceiver}, \texttt{experiments}); числа — \texttt{results/v2}.}
+\end{frame}
+
+\end{document}

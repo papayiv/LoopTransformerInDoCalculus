@@ -28,8 +28,9 @@ import torch.nn.functional as Fn
 
 from .collection import Collection
 from .model import LoopConfig, LoopTransformer
+from .perceiver import PerceiverConfig, PerceiverSCM
 
-__all__ = ["TrainConfig", "loss_terms", "train", "save", "load", "batches"]
+__all__ = ["TrainConfig", "loss_terms", "train", "save", "load", "batches", "make_model", "tensors"]
 
 
 @dataclass
@@ -46,9 +47,21 @@ class TrainConfig:
     threads: int = 0                # torch.set_num_threads; 0 – keep the default
 
 
-def _tensors(col: Collection, idx: np.ndarray):
-    return (torch.as_tensor(col.node[idx]), torch.as_tensor(col.pair[idx]),
-            torch.as_tensor(col.Z[idx]), torch.as_tensor(col.mask[idx]))
+def tensors(col: Collection, idx: np.ndarray) -> Dict[str, torch.Tensor]:
+    """Batch dict: ``node, pair, Z, mask`` and, if stored, the raw ``cells, regime``."""
+    b = dict(node=torch.as_tensor(col.node[idx]), pair=torch.as_tensor(col.pair[idx]),
+             Z=torch.as_tensor(col.Z[idx]), mask=torch.as_tensor(col.mask[idx]))
+    if col.cells is not None:
+        b["cells"] = torch.as_tensor(col.cells[idx].astype(np.float32))
+        b["regime"] = torch.as_tensor(col.regime[idx].astype(np.int64))
+    return b
+
+
+def make_model(cfg):
+    """Model from its config (``LoopConfig`` or ``PerceiverConfig`` or a dict with ``kind``)."""
+    if isinstance(cfg, dict):
+        cfg = (PerceiverConfig if cfg.get("kind") == "perceiver" else LoopConfig)(**cfg)
+    return PerceiverSCM(cfg) if isinstance(cfg, PerceiverConfig) else LoopTransformer(cfg)
 
 
 def batches(col: Collection, batch_models: int, rng: np.random.Generator, shuffle: bool = True):
@@ -97,7 +110,7 @@ def loss_terms(logits: List[torch.Tensor], Z: torch.Tensor, mask: torch.Tensor, 
 
 
 @torch.no_grad()
-def evaluate(model: LoopTransformer, col: Collection, cfg: TrainConfig) -> Dict[str, float]:
+def evaluate(model, col: Collection, cfg: TrainConfig) -> Dict[str, float]:
     """Mean loss terms and per-loop F1 (threshold 0.5) on a collection."""
     model.eval()
     sums: Dict[str, float] = {}
@@ -106,9 +119,10 @@ def evaluate(model: LoopTransformer, col: Collection, cfg: TrainConfig) -> Dict[
     fn = np.zeros(model.cfg.loops)
     nb = 0
     for idx in batches(col, 128, np.random.default_rng(0), shuffle=False):
-        node, pair, Z, mask = _tensors(col, idx)
-        logits, _ = model(node, pair, mask)
-        terms = loss_terms(logits, Z, mask, torch.as_tensor(col.group[idx]), cfg)
+        b = tensors(col, idx)
+        Z = b["Z"]
+        logits, _ = model.run(b)
+        terms = loss_terms(logits, Z, b["mask"], torch.as_tensor(col.group[idx]), cfg)
         for k, v in terms.items():
             sums[k] = sums.get(k, 0.0) + float(v.detach())
         nb += 1
@@ -125,7 +139,7 @@ def evaluate(model: LoopTransformer, col: Collection, cfg: TrainConfig) -> Dict[
 
 
 def train(train_col: Collection, val_col: Optional[Collection] = None,
-          model_cfg: LoopConfig = LoopConfig(), cfg: TrainConfig = TrainConfig(),
+          model_cfg=LoopConfig(), cfg: TrainConfig = TrainConfig(),
           verbose: bool = True):
     """Returns ``(model, history)``; ``history`` – list of per-epoch dicts."""
     torch.manual_seed(cfg.seed)
@@ -133,7 +147,7 @@ def train(train_col: Collection, val_col: Optional[Collection] = None,
         torch.set_num_threads(cfg.threads)
     rng = np.random.default_rng(cfg.seed)
     model_cfg = replace(model_cfg, node_dim=train_col.node.shape[-1], pair_dim=train_col.pair.shape[-1])
-    model = LoopTransformer(model_cfg)
+    model = make_model(model_cfg)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     n_batches = int(np.ceil(len(np.unique(train_col.group)) / cfg.batch_models))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg.lr, total_steps=cfg.epochs * n_batches)
@@ -144,9 +158,9 @@ def train(train_col: Collection, val_col: Optional[Collection] = None,
         sums: Dict[str, float] = {}
         nb = 0
         for idx in batches(train_col, cfg.batch_models, rng):
-            node, pair, Z, mask = _tensors(train_col, idx)
-            logits, _ = model(node, pair, mask)
-            terms = loss_terms(logits, Z, mask, torch.as_tensor(train_col.group[idx]), cfg)
+            b = tensors(train_col, idx)
+            logits, _ = model.run(b)
+            terms = loss_terms(logits, b["Z"], b["mask"], torch.as_tensor(train_col.group[idx]), cfg)
             opt.zero_grad()
             terms["total"].backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -167,14 +181,14 @@ def train(train_col: Collection, val_col: Optional[Collection] = None,
     return model, history
 
 
-def save(model: LoopTransformer, history: List[Dict], path, train_cfg: Optional[TrainConfig] = None) -> None:
+def save(model, history: List[Dict], path, train_cfg: Optional[TrainConfig] = None) -> None:
     torch.save(dict(state=model.state_dict(), model_cfg=model.config(),
                     train_cfg=asdict(train_cfg) if train_cfg else None, history=history), Path(path))
 
 
 def load(path):
     ck = torch.load(Path(path), map_location="cpu", weights_only=False)
-    model = LoopTransformer(LoopConfig(**ck["model_cfg"]))
+    model = make_model(ck["model_cfg"])
     model.load_state_dict(ck["state"])
     model.eval()
     return model, ck.get("history", [])

@@ -18,6 +18,10 @@ EULER_POS = {"rho": (0.0, 0.0), "mx": (0.0, 1.5), "my": (0.0, -1.5), "E": (0.0, 
              "FxE": (4.8, 1.0), "FyE": (4.8, -2.5)}
 EULER_LABELS = {"rho": r"$\rho$", "mx": "$m_x$", "my": "$m_y$", "E": "$E$", "u": "$u$", "v": "$v$",
                 "K": "$K$", "p": "$p$", "FxE": "$F^E_x$", "FyE": "$F^E_y$"}
+NAVIER_POS = {"u": (0.0, 3.0), "v": (0.0, 2.0), "u_x": (0.0, 1.0), "u_y": (0.0, 0.0), "u_xx": (0.0, -1.0),
+              "u_yy": (0.0, -2.0), "p_x": (0.0, -3.0), "adv": (1.6, 1.5), "lap": (1.6, -1.5), "u_t": (3.2, 0.0)}
+NAVIER_LABELS = {"u": "$u$", "v": "$v$", "u_x": "$u_x$", "u_y": "$u_y$", "u_xx": "$u_{xx}$", "u_yy": "$u_{yy}$",
+                 "p_x": "$p_x$", "adv": r"$(u\cdot\nabla)u$", "lap": r"$\Delta u$", "u_t": "$u_t$"}
 BLUE, GREY = "#2a78d6", "#a8a7a2"
 
 
@@ -27,6 +31,9 @@ def layout(variables: Sequence[str], family: str):
         return {v: RLC_POS[v] for v in variables}, RLC_LABELS, ("v", "q", "i")
     if family == "euler" and set(variables) <= set(EULER_POS):
         return {v: EULER_POS[v] for v in variables}, EULER_LABELS, EULER_ROOTS
+    if family == "navier" and set(variables) <= set(NAVIER_POS):
+        return ({v: NAVIER_POS[v] for v in variables}, NAVIER_LABELS,
+                ("u", "v", "u_x", "u_y", "u_xx", "u_yy", "p_x"))
     n = len(variables)
     ang = np.pi / 2 - 2 * np.pi * np.arange(n) / n
     return ({v: (1.6 * np.cos(a), 1.6 * np.sin(a)) for v, a in zip(variables, ang)},
@@ -169,3 +176,64 @@ def draw_approximation(df: pd.DataFrame, pred: pd.DataFrame, columns: Sequence[s
         ax.spines[["top", "right"]].set_visible(False)
     axes[0].set_ylabel("модель $f_G(\\hat w, x)$")
     return axes[0].figure
+
+
+def latent_attention(model, batch: Dict[str, np.ndarray], seed: int = 0):
+    """Cross-attention of the Perceiver latents onto the cells of one sample.
+
+    Returns ``(per_column, per_regime, rows_regime, variables_n)``: ``per_column[k] (L, N)`` –
+    attention mass of every latent on every column at iteration ``k``;
+    ``per_regime[k] (n_regimes,)`` – mean mass on the observational rows and on every do-block.
+    """
+    import torch
+    from .perceiver import _to_torch
+
+    model.eval()
+    t = _to_torch(batch)
+    cells, regime = t["cells"], t["regime"]
+    if cells.shape[1] == 64 + 12 * 24:
+        cells, regime = cells[:, model._rows], regime[:, model._rows]
+    with torch.no_grad():
+        model(cells, regime, t["mask"], t.get("node"), t.get("pair"),
+              generator=torch.Generator().manual_seed(seed), record=True)
+    T, N = cells.shape[1], cells.shape[2]
+    reg = regime[0].numpy()
+    per_col, per_reg = [], []
+    for att in model._last_att:
+        a = att[0].mean(0).numpy().reshape(-1, T, N)            # (L, T, N)
+        per_col.append(a.sum(1))
+        codes = [c for c in np.unique(reg) if c >= 0]
+        per_reg.append(np.array([a[:, reg == c].sum((1, 2)).mean() for c in codes]))
+    return per_col, per_reg, [int(c) for c in np.unique(reg) if c >= 0]
+
+
+def draw_latent_attention(model, case, batch, axes=None, title: str = ""):
+    """Heatmap latents × columns (last iteration, latents sorted by their favourite column)
+    and the attention mass per regime at every iteration."""
+    import matplotlib.pyplot as plt
+
+    per_col, per_reg, codes = latent_attention(model, batch)
+    n = len(case.variables)
+    if axes is None:
+        fig, axes = plt.subplots(1, 2, figsize=(13, 4.2), gridspec_kw=dict(width_ratios=[1.3, 1]))
+    else:
+        fig = axes[0].figure
+    A = per_col[-1][:, :n]
+    order = np.lexsort((-A.max(1), A.argmax(1)))
+    im = axes[0].imshow(A[order].T, aspect="auto", cmap="Blues")
+    _, labels, _ = layout(case.variables, case.family)
+    axes[0].set_yticks(range(n), [labels.get(v, v) for v in case.variables])
+    axes[0].set_xlabel("латент (упорядочены по главному столбцу)")
+    axes[0].set_title(f"{title} масса внимания латентов по столбцам, итерация {len(per_col)}", fontsize=10)
+    axes[0].grid(False)
+    plt.colorbar(im, ax=axes[0], fraction=0.03)
+    names = ["obs"] + [f"do({case.variables[c - 1]})" for c in codes if c > 0]
+    for k, r in enumerate(per_reg):
+        axes[1].plot(range(len(r)), r / r.sum(), marker="o", ms=4, lw=1.5, label=f"итерация {k + 1}")
+    axes[1].set_xticks(range(len(names)), [labels.get(x, x) if x == "obs" else x for x in names],
+                       rotation=60, fontsize=7)
+    axes[1].set_ylabel("доля внимания")
+    axes[1].set_title("куда смотрят латенты: режимы", fontsize=10)
+    axes[1].legend(fontsize=8)
+    fig.tight_layout()
+    return fig

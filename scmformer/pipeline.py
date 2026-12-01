@@ -1,7 +1,8 @@
 """Forecast of an SCM for one sample: ``x_B ↦ Γ_1..Γ_K ↦ Z_1..Z_K ↦ f_G(ŵ, x)``.
 
-Works with any predictor that has ``predict(node, pair, mask) → (Γ, masks)``
-with ``Γ`` of shape ``(K, B, N, N)`` – the loop transformer, or the
+Works with any predictor that has ``predict_batch(batch) → (Γ, masks)`` with
+``Γ`` of shape ``(K, B, N, N)`` and ``batch`` a dict of ``node, pair, mask``
+(+ raw ``cells, regime``) – the loop transformer, the Perceiver, or the
 logistic baseline wrapped in :class:`OneStep`.
 """
 from __future__ import annotations
@@ -15,10 +16,10 @@ import pandas as pd
 from rlcfreq.structure import OBS
 
 from . import fitting, graphs
-from .collection import encode_case
+from .collection import encode_case, raw_cells
 from .sources import Case
 
-__all__ = ["OneStep", "Forecast", "forecast"]
+__all__ = ["OneStep", "Forecast", "forecast", "evaluate", "case_batch", "col_batch"]
 
 
 class OneStep:
@@ -31,6 +32,30 @@ class OneStep:
         G = self.model.predict(node, pair)
         m = mask[:, :, None] & mask[:, None, :]
         return (G * m)[None], np.stack([m, m])
+
+    def predict_batch(self, b, **_):
+        return self.predict(b["node"], b["pair"], b["mask"])
+
+
+def case_batch(case: Case) -> Dict[str, np.ndarray]:
+    """Batch dict of one case (batch size 1)."""
+    node, pair, Z, mask = encode_case(case)
+    cells, regime = raw_cells(case)
+    return dict(node=node[None], pair=pair[None], mask=mask[None], cells=cells[None], regime=regime[None])
+
+
+def _predict(predictor, b, **kw):
+    """``predict_batch`` if the predictor has it, else the first-version ``predict(node, pair, mask)``."""
+    if hasattr(predictor, "predict_batch"):
+        return predictor.predict_batch(b, **kw)
+    return predictor.predict(b["node"], b["pair"], b["mask"])
+
+
+def col_batch(col, idx) -> Dict[str, np.ndarray]:
+    b = dict(node=col.node[idx], pair=col.pair[idx], mask=col.mask[idx])
+    if col.cells is not None:
+        b.update(cells=col.cells[idx], regime=col.regime[idx])
+    return b
 
 
 @dataclass
@@ -62,15 +87,16 @@ class Forecast:
         return fitting.parameter_table(self.fits)
 
 
-def forecast(predictor, case: Case, lam: float = 0.0, alpha: float = 0.0, fit: bool = True) -> Forecast:
+def forecast(predictor, case: Case, lam: float = 0.0, alpha: float = 0.0, fit: bool = True,
+             max_parents: int = 5, **kw) -> Forecast:
     """Run the predictor on ``case`` (a view: the interventions it contains are used)."""
-    node, pair, Z, mask = encode_case(case)
-    G, M = predictor.predict(node[None], pair[None], mask[None])
+    G, M = _predict(predictor, case_batch(case), **kw)
     n = len(case.variables)
     gammas = [g[0, :n, :n] for g in G]
     masks = [m[0, :n, :n] for m in M]
     regimes = case.regimes if alpha > 0 else None
-    edge_sets = [graphs.ilp_graph(g, case.variables, lam=lam, regimes=regimes, alpha=alpha)[0].edges()
+    edge_sets = [graphs.ilp_graph(g, case.variables, lam=lam, regimes=regimes, alpha=alpha,
+                                  max_parents=max_parents, max_candidates=max(6, max_parents + 2))[0].edges()
                  for g in gammas]
     fits = fitting.fit_sequence(edge_sets, case.regimes[OBS], case.variables) if fit else [{} for _ in gammas]
     mets = [graphs.metrics(E, case.edges) for E in edge_sets]
@@ -78,7 +104,7 @@ def forecast(predictor, case: Case, lam: float = 0.0, alpha: float = 0.0, fit: b
 
 
 def evaluate(predictor, col, ilp: bool = True, lam: float = 0.0, batch: int = 256,
-             loops: Optional[Sequence[int]] = None) -> pd.DataFrame:
+             loops: Optional[Sequence[int]] = None, **kw) -> pd.DataFrame:
     """Metrics of every sample of a collection at every loop.
 
     ``ilp=True``: ``Z_k = ILP(Γ_k)`` (a DAG); otherwise ``Z_k = [Γ_k ≥ 0.5]``.
@@ -92,7 +118,7 @@ def evaluate(predictor, col, ilp: bool = True, lam: float = 0.0, batch: int = 25
     rows = []
     for s in range(0, len(col), batch):
         idx = np.arange(s, min(s + batch, len(col)))
-        G, _ = predictor.predict(col.node[idx], col.pair[idx], col.mask[idx])
+        G, _ = _predict(predictor, col_batch(col, idx), **kw)
         for b, k in enumerate(idx):
             n = int(col.mask[k].sum())
             names = [str(a) for a in range(n)]

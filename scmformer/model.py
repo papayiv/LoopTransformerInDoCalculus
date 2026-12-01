@@ -41,6 +41,7 @@ class LoopConfig:
     loops: int = 4
     tau: float = 0.1          # pruning threshold of the skeleton
     dropout: float = 0.0
+    kind: str = "loop"
 
 
 def _mlp(i: int, h: int, o: int) -> nn.Sequential:
@@ -127,6 +128,13 @@ class LoopTransformer(nn.Module):
                 allowed = allowed & (skel | eye)
             masks.append(allowed)
         return out_logits, masks
+
+    def run(self, b: Dict[str, torch.Tensor], loops: int | None = None, **_):
+        """Batch-dict interface shared with :class:`scmformer.perceiver.PerceiverSCM`."""
+        return self(b["node"], b["pair"], b["mask"], loops)
+
+    def predict_batch(self, b: Dict, loops: int | None = None, **_):
+        return self.predict(b["node"], b["pair"], b["mask"], loops)
 
     @torch.no_grad()
     def predict(self, node, pair, mask, loops: int | None = None):
